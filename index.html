@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Feliz Navidad, Familia LIBRE</title>
+  <meta name="description" content="Un mensaje navideño de la Diputada Susy Campos y Team Tuto La Paz para toda la Familia LIBRE." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,600;0,800;1,400&family=Playfair+Display:ital,wght@0,600;1,500;1,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --libre-azul: #2e3c74;
+      --libre-azul-oscuro: #161f42;
+      --libre-rojo: #da0608;
+      --libre-celeste: #5893f3;
+      --dorado: #e5c158;
+      --dorado-suave: rgba(229, 193, 88, 0.35);
+      --blanco: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: radial-gradient(circle at top center, #24336a 0%, var(--libre-azul-oscuro) 70%, #0d132b 100%);
+      color: var(--blanco);
+      min-height: 100dvh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 20px 16px;
+    }
+
+    /* Nieve en canvas */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Franjas diagonales decorativas estilo LIBRE en las esquinas */
+    .bg-stripes {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 260px;
+      height: 260px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.22;
+      overflow: hidden;
+    }
+    .bg-stripes::before,
+    .bg-stripes::after {
+      content: "";
+      position: absolute;
+      width: 160px;
+      height: 420px;
+      transform: rotate(32deg);
+      top: -110px;
+    }
+    .bg-stripes::before {
+      right: 65px;
+      background: linear-gradient(180deg, var(--libre-rojo), transparent);
+    }
+    .bg-stripes::after {
+      right: -15px;
+      background: linear-gradient(180deg, var(--libre-celeste), transparent);
+    }
+
+    /* Control de música */
+    .music-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 30;
+      background: rgba(22, 31, 66, 0.75);
+      border: 1px solid var(--dorado-suave);
+      color: var(--blanco);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .music-btn.visible {
+      display: flex;
+    }
+    .music-btn:hover {
+      transform: scale(1.08);
+      background: rgba(46, 60, 116, 0.9);
+    }
+
+    /* ================= PANTALLA 1: EL SOBRE ================= */
+    .envelope-stage {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 390px;
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .envelope-stage.hidden {
+      opacity: 0;
+      transform: scale(0.92) translateY(-20px);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(145deg, #2b3a73 0%, #1b2652 100%);
+      border: 1.5px solid var(--dorado-suave);
+      border-radius: 18px;
+      padding: 36px 26px 32px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      overflow: hidden;
+      text-align: center;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .envelope-wrapper:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 30px 65px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Solapa superior del sobre */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 82px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.01));
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-bottom: 1px solid rgba(229, 193, 88, 0.25);
+      transform-origin: top center;
+      transition: transform 0.6s ease;
+    }
+    .envelope-wrapper.opening .envelope-flap {
+      transform: rotateX(180deg);
+    }
+
+    /* Cinta tricolor superior */
+    .libre-ribbon {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 5px;
+      background: linear-gradient(90deg, var(--libre-rojo) 0%, var(--libre-rojo) 40%, var(--libre-celeste) 40%, var(--libre-celeste) 70%, var(--libre-azul) 70%, var(--libre-azul) 100%);
+    }
+
+    .envelope-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: var(--dorado);
+      margin-top: 28px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .envelope-to {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.55rem;
+      color: var(--blanco);
+      margin-bottom: 14px;
+      line-height: 1.25;
+    }
+
+    .envelope-divider {
+      width: 50px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--dorado), transparent);
+      margin: 0 auto 14px;
+    }
+
+    .envelope-from {
+      font-size: 0.88rem;
+      color: rgba(255, 255, 255, 0.82);
+      font-weight: 400;
+      margin-bottom: 28px;
+    }
+    .envelope-from strong {
+      color: var(--blanco);
+      font-weight: 600;
+    }
+
+    /* Sello rojo festivo */
+    .wax-seal {
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f52225, var(--libre-rojo) 65%, #990406 100%);
+      border: 2px solid var(--dorado);
+      box-shadow: 0 8px 24px rgba(218, 6, 8, 0.45), inset 0 0 12px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      animation: pulseSeal 2.2s infinite ease-in-out;
+    }
+    .wax-seal span {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--blanco);
+    }
+    .wax-seal svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--dorado);
+      margin-bottom: 2px;
+    }
+
+    @keyframes pulseSeal {
+      0%, 100% { transform: scale(1); box-shadow: 0 8px 24px rgba(218, 6, 8, 0.45); }
+      50% { transform: scale(1.06); box-shadow: 0 10px 30px rgba(229, 193, 88, 0.45); }
+    }
+
+    .tap-hint {
+      font-size: 0.76rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    /* ================= PANTALLA 2: LA TARJETA ================= */
+    .card-stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(28px) scale(0.97);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    .card-stage.visible {
+      display: flex;
+    }
+    .card-stage.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .card {
+      width: 100%;
+      background: linear-gradient(165deg, rgba(46, 60, 116, 0.9) 0%, rgba(20, 29, 64, 0.96) 100%);
+      border: 1.5px solid var(--dorado-suave);
+      border-radius: 22px;
+      padding: 36px 26px 30px;
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+    }
+
+    .card-star {
+      color: var(--dorado);
+      font-size: 1.35rem;
+      margin-bottom: 10px;
+      letter-spacing: 6px;
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--libre-celeste);
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.9rem;
+      line-height: 1.2;
+      color: var(--blanco);
+      margin-bottom: 18px;
+    }
+
+    .card-message {
+      font-size: 0.96rem;
+      line-height: 1.72;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 300;
+      margin-bottom: 22px;
+    }
+
+    .card-slogan {
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid var(--libre-rojo);
+      border-right: 3px solid var(--libre-celeste);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 24px;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 1.02rem;
+      line-height: 1.5;
+      color: #f8e3a3;
+    }
+
+    .card-signature {
+      margin-bottom: 22px;
+    }
+    .sig-susy {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--blanco);
+      margin-bottom: 4px;
+    }
+    .sig-team {
+      font-size: 0.8rem;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: var(--libre-celeste);
+      font-weight: 600;
+    }
+
+    /* Logo LIBRE (imagen PNG con respaldo automático en texto estilizado) */
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 0 22px;
+    }
+    .logo-img {
+      max-height: 36px;
+      width: auto;
+      object-fit: contain;
+    }
+    .logo-fallback {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-style: italic;
+      font-size: 1.35rem;
+      letter-spacing: 1px;
+    }
+    .logo-fallback .bars {
+      display: inline-flex;
+      gap: 2px;
+      transform: skewX(-20deg);
+    }
+    .logo-fallback .b1 { width: 6px; height: 16px; background: var(--libre-rojo); }
+    .logo-fallback .b2 { width: 6px; height: 16px; background: var(--libre-celeste); }
+    .logo-fallback .b3 { width: 6px; height: 16px; background: var(--blanco); }
+    .logo-fallback .t-red { color: var(--libre-rojo); }
+    .logo-fallback .t-white { color: var(--blanco); }
+
+    /* Botón compartir por WhatsApp */
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(90deg, var(--libre-rojo), #b50507);
+      color: var(--blanco);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50px;
+      padding: 11px 22px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 8px 20px rgba(218, 6, 8, 0.35);
+    }
+    .share-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(218, 6, 8, 0.45);
+    }
+
+    /* ================= CRÉDITO DE AUTOR: ALEXANDRO ================= */
+    .author-credit {
+      margin-top: 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .author-line {
+      width: 36px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--dorado), transparent);
+      margin-bottom: 4px;
+    }
+    .author-role {
+      font-size: 0.62rem;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.52);
+    }
+    .author-name {
+      font-size: 0.86rem;
+      font-weight: 600;
+      letter-spacing: 4.5px;
+      text-transform: uppercase;
+      color: var(--dorado);
+      text-shadow: 0 0 14px rgba(229, 193, 88, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-stripes"></div>
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Archivo de audio: sube tu pista como navidad.mp3 en la misma carpeta -->
+  <audio id="bg-music" loop preload="auto">
+    <source src="navidad.mp3" type="audio/mpeg" />
+  </audio>
+
+  <button class="music-btn" id="music-toggle" aria-label="Pausar o reproducir música" title="Música">
+    <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg id="icon-sound-off" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
+
+  <!-- PANTALLA 1: SOBRE CERRADO -->
+  <main class="envelope-stage" id="envelope-stage">
+    <div class="envelope-wrapper" id="envelope-btn" role="button" tabindex="0" aria-label="Abrir tarjeta navideña">
+      <div class="libre-ribbon"></div>
+      <div class="envelope-flap"></div>
+
+      <p class="envelope-label">Para</p>
+      <h1 class="envelope-to" id="envelope-to-name">La Familia LIBRE</h1>
+
+      <div class="envelope-divider"></div>
+
+      <p class="envelope-from">De: <strong>Diputada Susy Campos</strong></p>
+
+      <div class="wax-seal">
+        <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+        <span>ABRIR</span>
+      </div>
+      <p class="tap-hint">Toca el sello para abrir</p>
+    </div>
+  </main>
+
+  <!-- PANTALLA 2: TARJETA ABIERTA -->
+  <section class="card-stage" id="card-stage" aria-live="polite">
+    <article class="card">
+      <div class="libre-ribbon"></div>
+      <div class="card-star">✦ ✧ ✦</div>
+      <span class="card-badge">Felices Fiestas</span>
+      <h2 class="card-title" id="card-greeting">¡Feliz Navidad, Familia LIBRE!</h2>
+
+      <p class="card-message">
+        Hoy celebramos lo más valioso que tenemos: nuestra gente y el sueño compartido de transformar Bolivia. Que la paz y la alegría abracen a cada una de sus familias.
+      </p>
+
+      <blockquote class="card-slogan">
+        “El futuro empieza cuando decidimos hacerlo juntos. Todos somos LIBRE.”
+      </blockquote>
+
+      <div class="card-signature">
+        <p class="sig-susy">Diputada Susy Campos</p>
+        <p class="sig-team">— Team Tuto La Paz —</p>
+      </div>
+
+      <div class="logo-wrap">
+        <!-- Si subes logo-libre.png se mostrará automáticamente; si no, aparece el sello tipográfico limpio -->
+        <img src="logo-libre.png" alt="LIBRE" class="logo-img" onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='inline-flex';" />
+        <div id="logo-fallback" class="logo-fallback" style="display:none;">
+          <span class="bars"><i class="b1"></i><i class="b2"></i><i class="b3"></i></span>
+          <span><span class="t-red">LiB</span><span class="t-white">RE</span></span>
+        </div>
+      </div>
+
+      <button class="share-btn" id="share-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+        </svg>
+        Compartir esta tarjeta
+      </button>
+    </article>
+
+    <!-- TU CRÉDITO SUTIL CON PROTAGONISMO -->
+    <footer class="author-credit">
+      <div class="author-line"></div>
+      <span class="author-role">Diseño y experiencia digital</span>
+      <span class="author-name">Mauri E.</span>
+    </footer>
+  </section>
+
+  <script>
+    // 1. Personalización automática por enlace (?para=Familia+Gomez)
+    const params = new URLSearchParams(window.location.search);
+    const para = params.get('para');
+    if (para && para.trim() !== '') {
+      const cleanName = para.trim();
+      document.getElementById('envelope-to-name').textContent = cleanName;
+      document.getElementById('card-greeting').textContent = `¡Feliz Navidad, ${cleanName}!`;
+    }
+
+    // 2. Apertura del sobre y control de audio
+    const envelopeStage = document.getElementById('envelope-stage');
+    const envelopeBtn = document.getElementById('envelope-btn');
+    const cardStage = document.getElementById('card-stage');
+    const music = document.getElementById('bg-music');
+    const musicToggle = document.getElementById('music-toggle');
+    const iconOn = document.getElementById('icon-sound-on');
+    const iconOff = document.getElementById('icon-sound-off');
+
+    let isOpened = false;
+
+    function openCard() {
+      if (isOpened) return;
+      isOpened = true;
+
+      envelopeBtn.classList.add('opening');
+
+      // Iniciar música suavemente al tocar el sobre
+      music.volume = 0.65;
+      music.play().then(() => {
+        musicToggle.classList.add('visible');
+      }).catch(() => {
+        // Si aún no se subió navidad.mp3, la tarjeta igual funciona sin errores
+      });
+
+      setTimeout(() => {
+        envelopeStage.classList.add('hidden');
+        cardStage.classList.add('visible');
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            cardStage.classList.add('show');
+          });
+        });
+      }, 480);
+    }
+
+    envelopeBtn.addEventListener('click', openCard);
+    envelopeBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') openCard();
+    });
+
+    musicToggle.addEventListener('click', () => {
+      if (music.paused) {
+        music.play();
+        iconOn.style.display = 'block';
+        iconOff.style.display = 'none';
+      } else {
+        music.pause();
+        iconOn.style.display = 'none';
+        iconOff.style.display = 'block';
+      }
+    });
+
+    // 3. Compartir por WhatsApp o menú nativo del celular
+    document.getElementById('share-btn').addEventListener('click', async () => {
+      const shareData = {
+        title: '¡Feliz Navidad, Familia LIBRE!',
+        text: '🎄 Un mensaje especial de la Diputada Susy Campos y Team Tuto La Paz para toda la Familia LIBRE:',
+        url: window.location.href
+      };
+      if (navigator.share) {
+        try { await navigator.share(shareData); } catch (err) {}
+      } else {
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(shareData.text + ' ' + shareData.url)}`;
+        window.open(waUrl, '_blank');
+      }
+    });
+
+    // 4. Animación de nieve suave (blanco + destellos celestes LIBRE)
+    const canvas = document.getElementById('snow-canvas');
+    const ctx = canvas.getContext('2d');
+    let flakes = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const flakeCount = Math.min(75, Math.floor(window.innerWidth / 8));
+    for (let i = 0; i < flakeCount; i++) {
+      flakes.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.6 + 0.8,
+        d: Math.random() * 0.8 + 0.35,
+        drift: Math.random() * 0.6 - 0.3,
+        color: Math.random() > 0.78 ? 'rgba(88, 147, 243, 0.75)' : 'rgba(255, 255, 255, 0.8)'
+      });
+    }
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const f of flakes) {
+        ctx.beginPath();
+        ctx.fillStyle = f.color;
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        f.y += f.d;
+        f.x += f.drift + Math.sin(f.y * 0.01) * 0.25;
+
+        if (f.y > canvas.height) {
+          f.y = -5;
+          f.x = Math.random() * canvas.width;
+        }
+        if (f.x > canvas.width) f.x = 0;
+        if (f.x < 0) f.x = canvas.width;
+      }
+      requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+  </script>
+</body>
+</html>
